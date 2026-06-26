@@ -1,0 +1,319 @@
+╔══════════════════════════════════════════════════════════════════════╗
+║       HƯỚNG DẪN SỬ DỤNG DỰ ÁN AAVAIL – AI IN PRODUCTION           ║
+║       IBM AI Enterprise Workflow Capstone                           ║
+╚══════════════════════════════════════════════════════════════════════╝
+
+Dự án này xây dựng một hệ thống AI dự báo doanh thu cho công ty streaming
+AAVAIL, bao gồm: nạp dữ liệu, huấn luyện mô hình, API phục vụ dự báo,
+ghi log, giám sát hiệu suất, và đóng gói bằng Docker.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+MỤC LỤC
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  1. Cấu trúc thư mục
+  2. Cài đặt môi trường
+  3. Chạy lần đầu (không cần Docker)
+  4. Chạy unit tests
+  5. Sử dụng API (các lệnh curl mẫu)
+  6. Sử dụng Docker
+  7. Giải thích từng file mã nguồn
+  8. Câu hỏi thường gặp
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. CẤU TRÚC THƯ MỤC
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  capstone/
+  ├── src/                    ← Mã nguồn chính
+  │   ├── ingest.py           ← Nạp & xử lý dữ liệu
+  │   ├── model.py            ← Các mô hình dự báo (Baseline/ARIMA/SARIMA)
+  │   ├── log.py              ← Ghi log (có tách biệt test/production)
+  │   ├── monitor.py          ← Giám sát drift mô hình
+  │   └── app.py              ← Flask API server
+  │
+  ├── tests/                  ← Unit tests
+  │   ├── app_test.py         ← 28 tests cho API
+  │   ├── model_test.py       ← 28 tests cho mô hình
+  │   └── log_test.py         ← 25 tests cho log
+  │
+  ├── nb/                     ← Jupyter Notebooks
+  │   ├── analysis.ipynb      ← Khám phá dữ liệu (EDA)
+  │   └── results.ipynb       ← Huấn luyện & so sánh mô hình
+  │
+  ├── data/
+  │   ├── input/              ← File CSV dữ liệu thô
+  │   ├── trained_models/     ← Mô hình đã huấn luyện (.pkl)
+  │   ├── logs/               ← Log production (CSV/JSON)
+  │   └── test_logs/          ← Log của unit tests (TÁCH BIỆT)
+  │
+  ├── run_app.py              ← Khởi động API server
+  ├── run_tests.py            ← Chạy toàn bộ unit tests
+  ├── Dockerfile              ← Đóng gói thành Docker image
+  └── requirements.txt        ← Danh sách thư viện Python
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+2. CÀI ĐẶT MÔI TRƯỜNG
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Yêu cầu:  Python 3.9 trở lên
+          pip (đi kèm Python)
+
+Bước 1: Mở Terminal (hoặc Command Prompt trên Windows)
+
+Bước 2: Di chuyển vào thư mục project
+    cd đường/dẫn/tới/capstone
+
+Bước 3: Cài đặt thư viện
+    pip install -r requirements.txt
+
+  (Có thể mất 2-5 phút. Nếu muốn dùng môi trường ảo):
+    python -m venv venv
+    venv\Scripts\activate      ← Windows
+    source venv/bin/activate   ← Mac/Linux
+    pip install -r requirements.txt
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+3. CHẠY LẦN ĐẦU (KHÔNG CẦN DOCKER)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Bước 1: Khởi động API server
+    python run_app.py
+
+  Bạn sẽ thấy:
+    [SETUP] Dữ liệu sẵn sàng: ...
+    [API]   Server đang chạy tại http://localhost:5000
+    ...
+
+Bước 2: Kiểm tra API hoạt động (mở tab terminal mới)
+    curl http://localhost:5000/
+
+  Kết quả mong đợi:
+    {"service":"AAVAIL Revenue Prediction API","status":"ok",...}
+
+Bước 3: Lấy danh sách quốc gia
+    curl http://localhost:5000/countries
+
+Bước 4: Dự báo doanh thu (tất cả quốc gia)
+    curl -X POST "http://localhost:5000/predict?date=2019-01-01"
+
+Bước 5: Dự báo doanh thu (1 quốc gia cụ thể)
+    curl -X POST "http://localhost:5000/predict?date=2019-01-01&country=Australia"
+
+Bước 6: Dừng server
+    Nhấn Ctrl+C trong terminal đang chạy server
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+4. CHẠY UNIT TESTS (81 TESTS, 1 LỆNH DUY NHẤT)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    python run_tests.py
+
+  Kết quả mong đợi:
+    ✓  tests.app_test    (28 tests)
+    ✓  tests.model_test  (28 tests)
+    ✓  tests.log_test    (25 tests)
+
+    Tổng:    81
+    Đạt:     81
+    Thất bại:0
+    ✅  TẤT CẢ TESTS ĐỀU ĐẠT
+
+  LƯU Ý: Các tests log dùng thư mục data/test_logs/ riêng biệt,
+          KHÔNG bao giờ ghi vào data/logs/ (production).
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+5. SỬ DỤNG API – CÁC LỆNH MẪU
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+── Kiểm tra sức khoẻ API ────────────────────────────────────────────
+
+  GET http://localhost:5000/
+  curl http://localhost:5000/
+
+  Trả về: {"status":"ok", "service":"...", "timestamp":"..."}
+
+── Danh sách quốc gia ────────────────────────────────────────────────
+
+  GET http://localhost:5000/countries
+  curl http://localhost:5000/countries
+
+  Trả về: {"countries":["Australia","Belgium",...], "count":10}
+
+── Dự báo doanh thu ──────────────────────────────────────────────────
+
+  POST /predict
+  Tham số:
+    date     : ngày bắt đầu dự báo (YYYY-MM-DD), mặc định hôm nay
+    duration : số ngày dự báo (1-365),             mặc định 30
+    country  : tên quốc gia hoặc "all",             mặc định "all"
+
+  Ví dụ:
+    # Tổng hợp tất cả quốc gia, 30 ngày
+    curl -X POST "http://localhost:5000/predict?date=2019-01-01"
+
+    # Chỉ Australia, 7 ngày
+    curl -X POST "http://localhost:5000/predict?date=2019-01-01&country=Australia&duration=7"
+
+    # Germany, 14 ngày
+    curl -X POST "http://localhost:5000/predict?date=2019-01-01&country=Germany&duration=14"
+
+  Trả về:
+    {
+      "country": "Australia",
+      "model": "ARIMA(2, 1, 2)",
+      "date": "2019-01-01",
+      "duration": 7,
+      "predictions": {
+        "2019-01-01": 1234.56,
+        "2019-01-02": 1245.78,
+        ...
+      },
+      "total_predicted_revenue": 8765.43
+    }
+
+── Xem log ───────────────────────────────────────────────────────────
+
+  POST /logs?type=predict    ← log dự đoán
+  POST /logs?type=training   ← log huấn luyện
+
+  curl -X POST "http://localhost:5000/logs?type=predict"
+  curl -X POST "http://localhost:5000/logs?type=training"
+
+── Giám sát hiệu suất ────────────────────────────────────────────────
+
+  GET http://localhost:5000/monitor
+  curl http://localhost:5000/monitor
+
+  Trả về:
+    {
+      "drift_report": {
+        "status": "stable" hoặc "drift_detected",
+        "wasserstein_distance": ...,
+        ...
+      },
+      "summary": {...}
+    }
+
+── Huấn luyện lại mô hình ────────────────────────────────────────────
+
+  POST /train?country=all
+  curl -X POST "http://localhost:5000/train?country=all"
+  curl -X POST "http://localhost:5000/train?country=Australia"
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+6. SỬ DỤNG DOCKER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Yêu cầu: Docker Desktop đã được cài đặt và đang chạy.
+
+Bước 1: Build Docker image
+    docker build -t aavail-api .
+
+  (Lần đầu có thể mất 5-10 phút để tải thư viện)
+
+Bước 2: Chạy container
+    docker run -it --rm -p 3000:80 --name aavail-api aavail-api
+
+  Giải thích:
+    -p 3000:80   → máy bạn dùng cổng 3000, container dùng cổng 80
+    --rm         → xoá container sau khi dừng
+    --name       → đặt tên container là "aavail-api"
+
+Bước 3: Kiểm tra API (mở tab terminal mới)
+    curl http://localhost:3000/
+    curl -X POST "http://localhost:3000/predict?date=2019-01-01"
+
+Bước 4: Dừng container
+    docker stop aavail-api
+  hoặc nhấn Ctrl+C trong terminal đang chạy container.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+7. GIẢI THÍCH TỪNG FILE MÃ NGUỒN
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+src/ingest.py
+  • Chức năng: Đọc file CSV, lọc theo quốc gia, trả về chuỗi thời gian
+  • Hàm chính:
+      ingest_data(country=None)  → DataFrame với cột 'revenue'
+      get_countries()            → list tên quốc gia
+  • Tự tạo dữ liệu mẫu nếu chưa có file
+  • Chạy thử: python src/ingest.py
+
+src/model.py
+  • Chức năng: Huấn luyện và so sánh 3 mô hình dự báo
+  • Ba mô hình:
+      BaselineModel  – trung bình 30 ngày gần nhất (đơn giản nhất)
+      ARIMAModel     – ARIMA(2,1,2), bắt xu hướng ngắn hạn
+      SARIMAModel    – SARIMA(1,1,1)(1,1,1,12), bắt mùa vụ năm
+  • Hàm chính:
+      train_models(series, test_size=30, country='all')
+      load_model(country='all')
+  • Chạy thử: python src/model.py
+
+src/log.py
+  • Chức năng: Ghi log cho mọi hoạt động của hệ thống
+  • Ba loại log:
+      predict-log.csv   – mỗi lần API /predict được gọi
+      train-log.csv     – mỗi lần huấn luyện mô hình
+      error-log.json    – mỗi khi có lỗi xảy ra
+  • QUAN TRỌNG: tham số test=True → ghi vào data/test_logs/ (KHÔNG ảnh
+    hưởng production). Đây là cơ chế tách biệt unit test / production.
+  • Chạy thử: python src/log.py
+
+src/monitor.py
+  • Chức năng: Phát hiện mô hình bị "trôi dạt" (drift) theo thời gian
+  • Phương pháp: Wasserstein Distance
+      - So sánh phân phối dự đoán gần đây với lịch sử
+      - Khoảng cách cao → mô hình cần huấn luyện lại
+  • Hàm chính:
+      check_drift(country='all')   → dict báo cáo drift
+      performance_summary()        → tóm tắt log
+  • Chạy thử: python src/monitor.py
+
+src/app.py
+  • Chức năng: Flask API server kết nối tất cả module
+  • Endpoints:
+      GET  /            kiểm tra sức khoẻ
+      GET  /countries   danh sách quốc gia
+      POST /predict     dự báo doanh thu
+      POST /logs        xem log
+      GET  /monitor     giám sát hiệu suất
+      POST /train       huấn luyện lại
+
+tests/app_test.py    → 28 tests kiểm tra API hoạt động đúng
+tests/model_test.py  → 28 tests kiểm tra mô hình chính xác
+tests/log_test.py    → 25 tests kiểm tra log + tách biệt test/production
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+8. CÂU HỎI THƯỜNG GẶP
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Q: "ModuleNotFoundError: No module named 'flask'"
+A: Chạy lại:  pip install -r requirements.txt
+
+Q: Lần đầu gọi /predict mất nhiều thời gian?
+A: Bình thường — lần đầu hệ thống tự huấn luyện mô hình. Lần sau sẽ
+   dùng mô hình đã lưu trong data/trained_models/ nên nhanh hơn.
+
+Q: Muốn mở Jupyter Notebook xem EDA?
+A: pip install jupyter
+   cd nb
+   jupyter notebook
+   Mở analysis.ipynb (EDA) hoặc results.ipynb (so sánh mô hình)
+
+Q: Cổng 5000 đã bị chiếm?
+A: Dùng cổng khác:  python run_app.py --port 8080
+
+Q: Các tests có ảnh hưởng dữ liệu production không?
+A: KHÔNG. Log tests được ghi vào data/test_logs/ hoàn toàn tách biệt.
+   Mô hình tests được lưu vào thư mục tạm (tempfile) không ảnh hưởng
+   data/trained_models/.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

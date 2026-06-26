@@ -1,0 +1,26 @@
+2026-06-26 00:48:55 | INFO | Predict | country=all | date=2019-01-01 | duration=30
+2026-06-26 00:48:55 | INFO | Chưa có mô hình cho 'all' → huấn luyện mới...
+2026-06-26 00:48:55 | INFO | Predict | country=all | date=2019-01-01 | duration=30
+2026-06-26 00:48:55 | INFO | Predict | country=all | date=2019-01-01 | duration=7
+2026-06-26 00:48:55 | INFO | Predict | country=all | date=2019-01-01 | duration=999
+2026-06-26 00:48:55 | INFO | Predict | country=all | date=2019-01-01 | duration=0
+2026-06-26 00:48:55 | INFO | Predict | country=all | date=2019-01-01 | duration=30
+2026-06-26 00:48:55 | INFO | Predict | country=all | date=2019-01-01 | duration=30
+2026-06-26 00:48:56 | INFO | Predict | country=all | date=2019-01-01 | duration=30
+2026-06-26 00:48:56 | INFO | Predict | country=all | date=khong-phai-ngay | duration=30
+2026-06-26 00:48:56 | INFO | Predict | country=Australia | date=2019-01-01 | duration=30
+2026-06-26 00:48:56 | INFO | Chưa có mô hình cho 'Australia' → huấn luyện mới...
+2026-06-26 00:48:56 | INFO | Predict | country=Australia | date=2019-01-01 | duration=30
+2026-06-26 00:48:56 | INFO | Predict | country=all | date=2019-01-01 | duration=30
+2026-06-26 00:51:50 | INFO | Predict | country=all | date=2019-01-01 | duration=30
+2026-06-26 00:51:50 | INFO | Predict | country=all | date=2019-01-01 | duration=30
+2026-06-26 00:51:50 | INFO | Predict | country=all | date=2019-01-01 | duration=7
+2026-06-26 00:51:50 | INFO | Predict | country=all | date=2019-01-01 | duration=999
+2026-06-26 00:51:50 | INFO | Predict | country=all | date=2019-01-01 | duration=0
+2026-06-26 00:51:50 | INFO | Predict | country=all | date=2019-01-01 | duration=30
+2026-06-26 00:51:50 | INFO | Predict | country=all | date=2019-01-01 | duration=30
+2026-06-26 00:51:50 | INFO | Predict | country=all | date=2019-01-01 | duration=30
+2026-06-26 00:51:50 | INFO | Predict | country=all | date=khong-phai-ngay | duration=30
+2026-06-26 00:51:50 | INFO | Predict | country=Australia | date=2019-01-01 | duration=30
+2026-06-26 00:51:50 | INFO | Predict | country=Australia | date=2019-01-01 | duration=30
+2026-06-26 00:51:50 | INFO | Predict | country=all | date=2019-01-01 | duration=30
